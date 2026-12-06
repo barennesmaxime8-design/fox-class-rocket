@@ -1,0 +1,281 @@
+
+
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>FOX CLASS ROCKET</title>
+
+<style>
+
+*{box-sizing:border-box}
+
+body{
+
+ margin:0;
+
+ background:#080d20;
+
+ color:white;
+
+ font-family:Arial,sans-serif;
+
+}
+
+header{
+
+ padding:22px 6%;
+
+ background:#101832;
+
+ display:flex;
+
+ justify-content:space-between;
+
+ align-items:center;
+
+ flex-wrap:wrap;
+
+ gap:15px;
+
+ border-bottom:1px solid #343568;
+
+}
+
+.logo{
+
+ font-size:22px;
+
+ font-weight:900;
+
+ color:#a995ff;
+
+}
+
+nav a{
+
+ color:#ddd9ff;
+
+ text-decoration:none;
+
+ margin:8px;
+
+}
+
+.hero{
+
+ text-align:center;
+
+ padding:85px 20px;
+
+ background:radial-gradient(ellipse at top,#44318b,#17204a 55%,#080d20);
+
+}
+
+.hero h1{
+
+ font-size:clamp(32px,7vw,58px);
+
+ margin:0 0 15px;
+
+}
+
+.hero h1 span{color:#a995ff}
+
+.hero p{color:#d0c9ff}
+
+input{
+
+ width:min(90%,420px);
+
+ padding:16px;
+
+ border:1px solid #7562c7;
+
+ border-radius:12px;
+
+ background:#101832;
+
+ color:white;
+
+ font-size:16px;
+
+ margin-top:20px;
+
+}
+
+main{max-width:1100px;margin:auto;padding:30px 20px}
+
+h2{color:#c1b5ff;margin-top:35px}
+
+.grid{
+
+ display:grid;
+
+ grid-template-columns:repeat(auto-fit,minmax(145px,1fr));
+
+ gap:15px;
+
+}
+
+.card{
+
+ background:linear-gradient(145deg,#20264c,#151a36);
+
+ border:1px solid #39396e;
+
+ border-radius:15px;
+
+ padding:23px 12px;
+
+ text-align:center;
+
+}
+
+.category{cursor:pointer}
+
+.category:hover,.game:hover{
+
+ border-color:#a995ff;
+
+ transform:translateY(-3px);
+
+}
+
+.game{min-height:125px;display:flex;flex-direction:column;justify-content:center;gap:12px}
+
+.game span{font-size:35px}
+
+.game small{color:#bcb5ed}
+
+footer{text-align:center;padding:35px;color:#aaa4cf}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+ <div class="logo">🚀 FOX CLASS ROCKET</div>
+
+ <nav>
+
+  <a href="#home">HOME</a>
+
+  <a href="#categories">CATEGORIES</a>
+
+  <a href="#games">GAMES</a>
+
+ </nav>
+
+</header>
+
+<section class="hero" id="home">
+
+ <h1>WELCOME TO <span>FOX CLASS ROCKET</span></h1>
+
+ <p>YOUR SPACE. YOUR GAMES. YOUR ADVENTURE.</p>
+
+ <input id="search" placeholder="🔎 Search for a game..." oninput="filterGames()">
+
+</section>
+
+<main>
+
+ <h2 id="categories">🌌 EXPLORE CATEGORIES</h2>
+
+ <div class="grid">
+
+  <div class="card category" onclick="choose('All')">🌟<br>All Games</div>
+
+  <div class="card category" onclick="choose('Arcade')">🕹️<br>Arcade</div>
+
+  <div class="card category" onclick="choose('Sport')">⚽<br>Sport</div>
+
+  <div class="card category" onclick="choose('Racing')">🏎️<br>Racing</div>
+
+  <div class="card category" onclick="choose('Puzzle')">🧩<br>Puzzle</div>
+
+ </div>
+
+ <h2 id="games">🎮 ALL GAMES</h2>
+
+ <div class="grid" id="gameList">
+
+  <div class="card game" data-category="Arcade">
+
+   <span>🕹️</span><strong>Coming Soon</strong><small>Arcade</small>
+
+  </div>
+
+  <div class="card game" data-category="Sport">
+
+   <span>⚽</span><strong>Coming Soon</strong><small>Sport</small>
+
+  </div>
+
+  <div class="card game" data-category="Racing">
+
+   <span>🏎️</span><strong>Coming Soon</strong><small>Racing</small>
+
+  </div>
+
+  <div class="card game" data-category="Puzzle">
+
+   <span>🧩</span><strong>Coming Soon</strong><small>Puzzle</small>
+
+  </div>
+
+ </div>
+
+</main>
+
+<footer>
+
+ © 2026 FOX CLASS ROCKET · EXPLORE THE UNIVERSE
+
+</footer>
+
+<script>
+
+let category="All";
+
+function filterGames(){
+
+ const q=document.getElementById("search").value.toLowerCase();
+
+ document.querySelectorAll(".game").forEach(g=>{
+
+ const name=g.innerText.toLowerCase();
+
+ const matchCategory=category==="All"||g.dataset.category===category;
+
+ g.style.display=name.includes(q)&&matchCategory?"flex":"none";
+
+ });
+
+}
+
+function choose(c){
+
+ category=c;
+
+ filterGames();
+
+ document.getElementById("games").scrollIntoView({behavior:"smooth"});
+
+}
+
+</script>
+
+</body>
+
+</html>
