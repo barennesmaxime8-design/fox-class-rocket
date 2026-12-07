@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>PTA III — Paris Open World</title>
+<style>
+:root{--gold:#f5c96a;--panel:rgba(8,13,27,.9);--line:rgba(245,201,106,.35)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101722;color:#fff;font-family:Inter,Arial,sans-serif}
+#game{position:fixed;inset:0}canvas{display:block}
+#top{position:fixed;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;gap:10px;pointer-events:none}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:10px 13px;backdrop-filter:blur(8px);box-shadow:0 8px 30px #0005}
+#brand{font-weight:900;letter-spacing:2px;color:var(--gold)}#stats{font-size:13px;line-height:1.7;text-align:right}
+#mission{position:fixed;top:105px;left:14px;max-width:290px;font-size:13px;line-height:1.5}
+#hint{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);text-align:center;max-width:90%;font-size:13px}
+#controls{position:fixed;bottom:18px;right:14px;display:flex;gap:8px}
+button{border:1px solid var(--line);background:#18243b;color:white;padding:11px 14px;border-radius:10px;font-weight:700;cursor:pointer}
+button:hover{border-color:var(--gold);background:#283958}
+#menu,#shop{position:fixed;inset:0;background:#050914d9;display:none;align-items:center;justify-content:center;padding:18px}
+.modal{width:min(560px,100%);max-height:90%;overflow:auto;background:#101a2e;border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 20px 80px #0009}
+.modal h1,.modal h2{margin:0 0 12px;color:var(--gold)}.muted{color:#b8c2d7;font-size:13px;line-height:1.5}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid #ffffff16}
+#shield{color:#8de3ff;font-weight:900}#toast{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#101a2e;border:1px solid var(--gold);padding:16px 20px;border-radius:12px;display:none;text-align:center;font-weight:800;max-width:90%}
+#mobile{position:fixed;bottom:20px;left:14px;display:none;gap:8px;touch-action:none}#mobile button{width:54px;height:54px;padding:0;font-size:18px}
+@media(max-width:700px){#mobile{display:grid;grid-template-columns:repeat(3,54px)}#controls{right:10px;bottom:20px;flex-direction:column}#mission{top:95px;max-width:210px;font-size:12px}#brand{font-size:12px}#stats{font-size:11px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="top"><div class="panel"><div id="brand">PTA III</div><div class="muted">PARIS · FRANCE</div></div><div class="panel" id="stats">€ <span id="money">2500</span><br>Recherche : <span id="stars">☆☆☆☆☆</span><br><span id="shield"></span></div></div>
+<div id="mission" class="panel"><b>MISSION — PREMIERS PAS</b><br><span id="objective">Rejoins le garage de Marco.</span><br><span class="muted">Suis le marqueur doré.</span></div>
+<div id="hint" class="panel">WASD : bouger · E : entrer/sortir · ESPACE : courir · M : carte · ÉCHAP : menu</div>
+<div id="controls"><button id="mapBtn">CARTE</button><button id="menuBtn">MENU</button><button id="interactBtn">INTERAGIR</button></div>
+<div id="mobile"><button data-key="w">▲</button><button data-key="w">↑</button><button data-key="e">E</button><button data-key="a">◀</button><button data-key="s">▼</button><button data-key="d">▶</button></div>
+<div id="menu"><div class="modal"><h1>PTA III</h1><p class="muted">Paris est à toi. Explore la ville, découvre les monuments et fais évoluer Marco.</p><div class="row"><span>Carte de Paris</span><button id="mapOpen">OUVRIR</button></div><div class="row"><span>Casier des codes</span><button id="codesOpen">OUVRIR</button></div><div class="row"><span>Sauvegarde</span><button id="saveBtn">SAUVEGARDER</button></div><div class="row"><span>Reprendre la partie</span><button id="resumeBtn">REPRENDRE</button></div><p class="muted">Commandes : WASD, E, ESPACE. Sur tablette, utilise les boutons à l'écran.</p></div></div>
+<div id="shop"><div class="modal"><h2 id="shopTitle">GARAGE DE MARCO</h2><p class="muted" id="shopDesc">Tes véhicules sont conservés dans cette partie.</p><div id="shopItems"></div><button id="shopClose">FERMER</button></div></div>
+<div id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x91b5cf);scene.fog=new THREE.Fog(0x91b5cf,90,260);
+const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,500);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;$('game').appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdcecff,0x536047,2));const sun=new THREE.DirectionalLight(0xffe2b0,2.3);sun.position.set(-35,65,25);sun.castShadow=true;scene.add(sun);
+const mat=(c,r=.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(320,320),mat(0x697b70));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const roadMat=mat(0x30363d),sideMat=mat(0xbab7aa),waterMat=new THREE.MeshStandardMaterial({color:0x3d86a5,roughness:.22,metalness:.25});
+function box(x,y,z,w,h,d,m){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+function road(x,z,w,d){box(x,.04,z,w,.08,d,roadMat);if(w>d){for(let a=-w/2+4;a<w/2-2;a+=8)box(x+a,.091,z,.9,.025,.12,mat(0xe5d9a7))}else{for(let a=-d/2+4;a<d/2-2;a+=8)box(x,.091,z+a,.12,.025,.9,mat(0xe5d9a7))}}
+road(0,0,230,13);road(0,-38,210,11);road(0,42,210,11);road(-48,0,11,160);road(52,0,11,160);road(0,82,240,10);
+const river=box(0,-.02,-82,250,.05,24,waterMat);river.material=waterMat;
+for(let i=0;i<8;i++){const x=-95+i*27;box(x,.12,-68,5,.24,5,mat(0x8d887e));box(x,.12,-96,5,.24,5,mat(0x8d887e))}
+const buildings=[];for(let x=-105;x<=105;x+=18){for(let z=-55;z<=65;z+=18){if(Math.abs(x)<22&&Math.abs(z)<16)continue;const h=8+Math.random()*19;const b=box(x,h/2,z,11,h,11,mat([0xb7a997,0x8c9aa0,0xd0c4ad,0x777f88][Math.floor(Math.random()*4)]));buildings.push(b);for(let yy=2;yy<h-1;yy+=3)for(let xx=-3.5;xx<=3.5;xx+=3.5){box(x+xx,yy,z+5.52,1.2,1.2,.08,mat(0x9cc3d2))}}}
+function tree(x,z){const trunk=box(x,1.2,z,.65,2.4,.65,mat(0x684b32));const crown=new THREE.Mesh(new THREE.SphereGeometry(2.3,8,7),mat(0x376b4a));crown.position.set(x,3.4,z);crown.castShadow=true;scene.add(crown)}
+for(let x=-110;x<=110;x+=11){tree(x,-60);tree(x,62)}
+// Paris landmarks, original low-poly interpretations
+const eiffel= new THREE.Group();const base=box(0,1,-28,8,2,8,mat(0x514c45));for(let y=2;y<27;y+=1.5){const s=1-y/32;const p=box(0,y,-28,Math.max(.35,5*s),.35,Math.max(.35,5*s),mat(0x514c45));p.rotation.y=Math.PI/4}const spire=box(0,30,-28,.45,7,.45,mat(0x514c45));eiffel.add(spire);scene.add(eiffel);
+const arch=box(52,5,0,13,10,8,mat(0xc6b99e));box(52,4.5,4.1,5,6,.3,mat(0x30363d));
+const louvre=box(-52,4,42,25,8,14,mat(0xc8b99d));const pyramid=new THREE.Mesh(new THREE.ConeGeometry(5,7,4),mat(0x8cb9c4));pyramid.position.set(-52,7,30);scene.add(pyramid);
+const notre=box(-80,6,0,17,12,12,mat(0xb7a88f));for(const x of [-86,-74])box(x,10,0,3,12,3,mat(0xb7a88f));
+const sacre= new THREE.Mesh(new THREE.SphereGeometry(7,12,9),mat(0xe0d7c7));sacre.position.set(88,8,42);scene.add(sacre);
+const home=box(-82,3,48,12,6,10,mat(0xc1a98d));home.userData.kind='home';const garage=box(-68,2,48,9,4,9,mat(0x666b72));garage.userData.kind='garage';
+const dealership=box(76,3,-45,16,6,12,mat(0x5c8294));dealership.userData.kind='dealer';const clothing=box(80,3,45,13,6,11,mat(0x9b6d8d));clothing.userData.kind='clothes';
+const military=box(100,1,95,34,2,28,mat(0x626b60));military.userData.kind='base';const fenceMat=mat(0x303b35);for(let x=83;x<=117;x+=5){box(x,2,81,.4,4,.4,fenceMat);box(x,2,109,.4,4,.4,fenceMat)}for(let z=81;z<=109;z+=5){box(83,2,z,.4,4,.4,fenceMat);box(117,2,z,.4,4,.4,fenceMat)}
+// road bridge over the Seine
+road(0,-82,250,9);box(0,.3,-82,250,.25,9,sideMat);
+function car(color,x,z){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.BoxGeometry(3.8,1.1,6),mat(color,.45));body.position.y=.9;body.castShadow=true;g.add(body);const cabin=new THREE.Mesh(new THREE.BoxGeometry(2.7,1.05,2.8),mat(0x9bb6c5,.25));cabin.position.set(0,1.85,-.3);g.add(cabin);for(const wx of [-1.8,1.8])for(const wz of [-1.9,1.9]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.35,12),mat(0x151719));wheel.rotation.z=Math.PI/2;wheel.position.set(wx,.48,wz);g.add(wheel)}g.position.set(x,0,z);scene.add(g);return g}
+const marco=new THREE.Group();const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.55,.9,4,8),mat(0x263e68));torso.position.y=1.2;marco.add(torso);const head=new THREE.Mesh(new THREE.SphereGeometry(.42,12,10),mat(0xd7a47e));head.position.y=2.15;marco.add(head);marco.position.set(-72,0,27);scene.add(marco);
+let owned=JSON.parse(localStorage.getItem('pta_owned')||'["Citadine"]'),money=Number(localStorage.getItem('pta_money')||2500),wanted=0,vehicle=null,inCar=false,invincibleUntil=0,missionDone=false,baseTriggered=false,tank=null;
+const cars=[{name:'Citadine',price:0,color:0x4e9bca},{name:'Berline',price:1800,color:0xc5c8cf},{name:'Sportive',price:5200,color:0xc84c43},{name:'Coupé luxe',price:9000,color:0x262c36}];
+let playerSpeed=0,keys={},toastTimer;const toast=t=>{$('toast').textContent=t;$('toast').style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').style.display='none',2600)};
+const saved=localStorage.getItem('pta_pos');if(saved){try{const p=JSON.parse(saved);marco.position.set(p.x,0,p.z)}catch{}}
+function updateUI(){$('money').textContent=money.toLocaleString('fr-FR');$('stars').textContent='★'.repeat(wanted)+'☆'.repeat(5-wanted)}
+function openShop(type){$('shop').style.display='flex';const list=$('shopItems');list.innerHTML='';$('shopTitle').textContent=type==='garage'?'GARAGE DE MARCO':type==='dealer'?'CONCESSION PTA':'BOUTIQUE DE MODE';$('shopDesc').textContent=type==='garage'?'Sélectionne une voiture à sortir.':type==='dealer'?'Achète des véhicules qui seront conservés dans ton garage.':'La personnalisation de Marco arrive dans une prochaine mise à jour.';if(type==='dealer'||type==='garage'){cars.forEach(c=>{const own=owned.includes(c.name);const div=document.createElement('div');div.className='row';div.innerHTML='<span><b>'+c.name+'</b><br><small class="muted">'+(own?'Possédée':c.price.toLocaleString('fr-FR')+' €')+'</small></span><button>'+(type==='garage'?(own?'SORTIR':'INDISPONIBLE'):(own?'ACHETÉ':'ACHETER'))+'</button>';div.querySelector('button').onclick=()=>{if(type==='garage'&&own){if(vehicle)scene.remove(vehicle);vehicle=car(c.color,marco.position.x+4,marco.position.z);inCar=false;marco.visible=true;$('shop').style.display='none';toast(c.name+' prêt au garage.')}else if(type==='dealer'&&!own){if(money<c.price){toast('Argent insuffisant.');return}money-=c.price;owned.push(c.name);localStorage.setItem('pta_owned',JSON.stringify(owned));localStorage.setItem('pta_money',money);updateUI();openShop(type);toast(c.name+' acheté et ajouté au garage.')}};list.appendChild(div)})}}
+function near(o,r=13){return marco.position.distanceTo(o.position)<r}
+function interact(){if(inCar){inCar=false;marco.visible=true;marco.position.set(vehicle.position.x+4,0,vehicle.position.z);toast('Marco est sorti du véhicule.');return}
+if(near(home)){openShop('garage');return}if(near(garage)){openShop('garage');return}if(near(dealership)){openShop('dealer');return}if(near(clothing)){openShop('clothes');return}
+if(near(military,25)){wanted=5;updateUI();toast('BASE MILITAIRE : ALERTE MAXIMALE !');if(!baseTriggered){baseTriggered=true;setTimeout(()=>{tank=car(0x59654d,105,72);toast('Un véhicule blindé arrive !');},4500)}return}
+if(vehicle&&marco.position.distanceTo(vehicle.position)<8){inCar=true;marco.visible=false;toast('Au volant ! Utilise WASD pour conduire.');return}
+toast('Rien à utiliser ici. Explore Paris !')}
+const target=new THREE.Vector3(-68,0,48);function updateMission(){if(!missionDone&&marco.position.distanceTo(target)<9){missionDone=true;money+=500;updateUI();$('objective').textContent='Mission terminée ! Récompense : 500 €';$('mission').querySelector('b').textContent='MISSION TERMINÉE';localStorage.setItem('pta_money',money);toast('MISSION TERMINÉE · +500 €')}} 
+function save(){localStorage.setItem('pta_pos',JSON.stringify({x:marco.position.x,z:marco.position.z}));localStorage.setItem('pta_money',money);localStorage.setItem('pta_owned',JSON.stringify(owned));toast('Partie sauvegardée sur cet appareil.')}
+function menu(){ $('menu').style.display='flex'}
+function map(){toast('Carte : Eiffel (0,-28) · Arc de Triomphe (52,0) · Louvre (-52,42) · Maison (-82,48) · Base (100,95)')}
+function codes(){const code=prompt('CASIER DES CODES — Saisis un code :');if(code===null)return;if(code.trim().toUpperCase()==='PAINKILLER'){if(Date.now()<invincibleUntil){toast('PAINKILLER est déjà actif.');return}invincibleUntil=Date.now()+300000;toast('PAINKILLER ACTIVÉ — INVINCIBILITÉ PENDANT 5 MINUTES')}else toast('Code incorrect.')}
+window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key==='Escape'){menu()}if(e.key.toLowerCase()==='e')interact();if(e.key.toLowerCase()==='m')map()});window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+$('menuBtn').onclick=menu;$('mapBtn').onclick=map;$('interactBtn').onclick=interact;$('mapOpen').onclick=()=>{map()};$('codesOpen').onclick=codes;$('saveBtn').onclick=save;$('resumeBtn').onclick=()=>$('menu').style.display='none';$('shopClose').onclick=()=>$('shop').style.display='none';
+document.querySelectorAll('#mobile button').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;if(k==='e')interact()});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
+function clampCity(o){o.position.x=THREE.MathUtils.clamp(o.position.x,-118,118);o.position.z=THREE.MathUtils.clamp(o.position.z,-115,115)}
+const clock=new THREE.Clock();let elapsed=0;
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);elapsed+=dt;
+const moving=keys.w||keys.s||keys.a||keys.d;const speed=inCar?23:(keys[' ']?10:5.5);const obj=inCar?vehicle:marco;
+if(moving){const f=(keys.w?1:0)-(keys.s?1:0),side=(keys.d?1:0)-(keys.a?1:0);if(inCar){playerSpeed=THREE.MathUtils.damp(playerSpeed,f*speed,2.5,dt);vehicle.rotation.y-=side*dt*1.5*Math.max(.4,Math.abs(playerSpeed)/10);vehicle.translateZ(-playerSpeed*dt)}else{const v=new THREE.Vector3(side,0,-f).normalize();marco.position.addScaledVector(v,speed*dt);if(v.lengthSq())marco.rotation.y=Math.atan2(v.x,v.z)+Math.PI}}else if(inCar)playerSpeed=THREE.MathUtils.damp(playerSpeed,0,3,dt);
+clampCity(obj);if(vehicle&&inCar){marco.position.copy(vehicle.position);marco.rotation.y=vehicle.rotation.y}
+if(tank){tank.position.x+=Math.sign((vehicle||marco).position.x-tank.position.x)*dt*2.8;tank.position.z+=Math.sign((vehicle||marco).position.z-tank.position.z)*dt*2.8}
+const focus=inCar?vehicle.position:marco.position;camera.position.lerp(new THREE.Vector3(focus.x+0,focus.y+12,focus.z+19),1-Math.pow(.001,dt));camera.lookAt(focus.x,focus.y+1,focus.z);
+if(invincibleUntil>Date.now()){$('shield').textContent='🛡 PAINKILLER '+Math.ceil((invincibleUntil-Date.now())/1000)+'s'}else if(invincibleUntil){invincibleUntil=0;$('shield').textContent='';toast('PAINKILLER DÉSACTIVÉ')}
+if(baseTriggered&&wanted<5){wanted=5;updateUI()}updateMission();renderer.render(scene,camera)}
+updateUI();animate();window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+})();
+</script>
+</body></html>
